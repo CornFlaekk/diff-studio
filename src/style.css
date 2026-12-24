@@ -4,7 +4,7 @@
 @font-face{font-family:'JetBrains Mono';font-weight:100 800;font-display:swap;src:url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-ext-wght-normal.woff2') format('woff2');unicode-range:U+0100-02BA,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20AB,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:'JetBrains Mono';font-weight:100 800;font-display:swap;src:url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215}
 
-/* El naranja es siempre la versión original y el azul, la nueva. Lo demás es neutro. */
+/* Cada versión tiene un color, el mismo en toda la página. Lo demás es neutro. */
 :root{
   --sans:'Instrument Sans',system-ui,sans-serif;
   --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
@@ -41,7 +41,9 @@ button:disabled{opacity:.4;cursor:default}
 .brand-right{fill:var(--right)}
 .version{color:var(--muted);font-size:13px;text-decoration:none;font-variant-numeric:tabular-nums}
 .version:hover{color:var(--ink);text-decoration:underline}
-.theme-button{display:flex;align-items:center;gap:8px;margin-left:auto;margin-right:-10px;padding:9px 10px;border:0;border-radius:6px;background:none;color:var(--muted)}
+.style-select{margin-left:auto;padding:8px 6px;border:0;border-radius:6px;background:var(--bg);color:var(--muted);font:500 14px/1.2 var(--sans);cursor:pointer}
+.style-select:hover{background:var(--hover);color:var(--ink)}
+.theme-button{display:flex;align-items:center;gap:8px;margin-right:-10px;padding:9px 10px;border:0;border-radius:6px;background:none;color:var(--muted)}
 .theme-button:hover{background:var(--hover);color:var(--ink)}
 
 /* Textos de entrada */
@@ -169,13 +171,48 @@ footer{padding:36px var(--gutter) 28px;font-size:13px}
 footer a{color:var(--muted)}
 footer a:hover{color:var(--ink)}
 
+
+/* Estilo «Rotulador»: blanco y negro, líneas rectas y el color solo en lo que cambia */
+:root[data-style=marker]{--sans:var(--mono);--soft:#fff;--hover:#f0f0f0;--ink:#000;--muted:#666;--line:#000;--solid:#000;--on-solid:#fff;--left:#000;--left-tint:transparent;--left-strong:#ffd2ad;--right:#000;--right-tint:transparent;--right-strong:#bfdaff}
+:root[data-style=marker][data-theme=dark]{--bg:#000;--soft:#000;--hover:#222;--ink:#fff;--muted:#a0a0a0;--line:#5c5c5c;--solid:#fff;--on-solid:#000;--left:#fff;--right:#fff}
+[data-style=marker] :is(body,button,select,.diff-hunk-marker){font-size:13px}
+[data-style=marker] *{border-radius:0!important}
+[data-style=marker] .topbar{height:48px}
+[data-style=marker] .brand{font-size:15px;font-weight:700}
+[data-style=marker] :is(.brand-left,.brand-right){stroke:var(--ink)}
+[data-style=marker] .brand-left{fill:var(--left-strong)}
+[data-style=marker] .brand-right{fill:var(--right-strong)}
+[data-style=marker] h2{font-size:18px;font-weight:700;letter-spacing:0}
+[data-style=marker] .input-card textarea{height:calc(100vh - 174px)}
+[data-style=marker] .primary-button{align-self:stretch;margin:-12px calc(-1*var(--gutter)) -12px 0;padding-inline:56px;font-weight:700}
+[data-style=marker] :is(.change-navigation button,.toolbar .choice-button,.copy-button){border-color:transparent;padding-inline:9px}
+[data-style=marker] .toolbar button:not(:disabled,.active):hover{background:none;text-decoration:underline;text-underline-offset:4px}
+[data-style=marker] .mode-switch{padding:0;background:none}
+[data-style=marker] .mode-switch button.active{background:var(--ink);color:var(--bg)}
+[data-style=marker] :is(.card-head label:first-child,.diff-file-head strong){padding:2px 6px;margin-left:-6px;color:#000}
+[data-style=marker] :is(.input-card.left .card-head label:first-child,.diff-file-head .left strong){background:var(--left-strong)}
+[data-style=marker] :is(.input-card.right .card-head label:first-child,.diff-file-head .right strong){background:var(--right-strong)}
+[data-style=marker] .frag:not(.dropped){color:#000}
+[data-style=marker] .removed .frag.whole:not(.dropped){background:var(--left-strong)!important}
+[data-style=marker] .added .frag.whole:not(.dropped){background:var(--right-strong)!important}
+[data-style=marker] .diff-hunk-marker{border-block:1px dotted var(--muted);padding-block:4px}
+[data-style=marker] .diff-hunk.active .diff-hunk-marker{border-block:1px solid var(--line)}
+[data-style=marker] .diff-hunk-options{gap:0}
+[data-style=marker] .diff-hunk-options .choice-button{border-color:transparent;background:none;padding-block:7px}
+[data-style=marker] [data-choice=left].selected{background:var(--left-strong)!important;color:#000}
+[data-style=marker] [data-choice=right].selected{background:var(--right-strong)!important;color:#000}
+[data-style=marker] .diff-overview-marker[data-decision=left]{background:var(--left-strong);outline:1px solid var(--ink)}
+[data-style=marker] .diff-overview-marker[data-decision=right]{background:var(--right-strong);outline:1px solid var(--ink)}
+[data-style=marker] .diff-overview-marker[data-decision=mix]{background:linear-gradient(90deg,var(--left-strong) 50%,var(--right-strong) 50%);outline:1px solid var(--ink)}
+[data-style=marker] .merged-preview{border:1px solid var(--line)}
+
 @media(max-width:720px){
   :root{--gutter:16px}
   .input-grid{grid-template-columns:minmax(0,1fr)}
   .input-card+.input-card{border-left:0;border-top:1px solid var(--line)}
   .card-head{padding-right:6px}
   .input-card textarea{height:calc(50vh - 120px);min-height:170px;font-size:16px;line-height:1.6}
-  .toolbar-hint,.diff-help span{display:none}
+  .theme-button span,.toolbar-hint,.diff-help span{display:none}
   .toolbar{gap:8px;padding-block:8px}
   .toolbar-group,.change-navigation{width:100%}
   .toolbar-group .choice-button{flex:1}
@@ -191,5 +228,9 @@ footer a:hover{color:var(--ink)}
   .clear-choice{grid-row:1;grid-column:2;padding-block:2px}
   .diff-hunk-title:has(~.clear-choice){grid-column:1}
   .merge-heading{flex-wrap:wrap}
+  [data-style=marker] :is(.toolbar button,.toolbar-check,.change-navigation span){padding-inline:7px;font-size:11px;letter-spacing:-.3px;white-space:nowrap}
+  [data-style=marker] .change-navigation{gap:0}
+  [data-style=marker] .change-navigation span{padding-inline:0}
+  [data-style=marker] .input-card textarea{height:calc(50vh - 116px)}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}

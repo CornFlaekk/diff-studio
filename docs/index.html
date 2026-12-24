@@ -11,15 +11,20 @@
       // Before the first paint, so that the page never flashes in the other theme.
       (() => {
         let chosen = null;
-        try { chosen = localStorage.getItem('theme'); } catch { /* Storage is blocked: follow the system. */ }
+        let style = null;
+        try {
+          chosen = localStorage.getItem('theme');
+          style = localStorage.getItem('style');
+        } catch { /* Storage is blocked: follow the system. */ }
         const root = document.documentElement;
         if (chosen === 'light' || chosen === 'dark') root.dataset.themeChosen = '';
         else chosen = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         root.dataset.theme = chosen;
+        root.dataset.style = style === 'marker' ? 'marker' : 'halves';
       })();
     </script>
-    <script type="module" crossorigin src="./assets/index-BEQ08Gwr.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CDswjP7y.css">
+    <script type="module" crossorigin src="./assets/index-CJpzxfDg.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-J-ia4zEJ.css">
   </head>
   <body>
     <div id="app"></div>

@@ -22,6 +22,7 @@ document.querySelector('#app').innerHTML = `
   <header class="topbar">
     <a class="brand" href="#"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect class="brand-left" x="1" y="1" width="9" height="16" rx="2"/><rect class="brand-right" x="12" y="5" width="9" height="16" rx="2"/></svg>Diff Studio</a>
     <a class="version" href="${REPOSITORY}/releases/tag/v${__APP_VERSION__}" target="_blank" rel="noreferrer" title="Novedades de esta versión">v${__APP_VERSION__}</a>
+    <select class="style-select" id="style-select" aria-label="Estilo de la página"><option value="halves">Dos mitades</option><option value="marker">Rotulador</option></select>
     <button class="theme-button" id="theme-button"></button>
   </header>
   <main>
@@ -47,14 +48,14 @@ function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
   const other = theme === 'dark' ? 'light' : 'dark';
-  el('theme-button').innerHTML = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${THEME_ICONS[other]}</svg>${other === 'dark' ? 'Modo oscuro' : 'Modo claro'}`;
+  el('theme-button').innerHTML = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${THEME_ICONS[other]}</svg><span>${other === 'dark' ? 'Modo oscuro' : 'Modo claro'}</span>`;
 }
 
-/** Storage can be blocked by the browser; the theme then lasts until the page is closed. */
-function storeTheme(theme) {
+/** Storage can be blocked by the browser; the choice then lasts until the page is closed. */
+function store(key, value) {
   try {
-    if (theme) localStorage.setItem('theme', theme);
-    else localStorage.removeItem('theme');
+    if (value) localStorage.setItem(key, value);
+    else localStorage.removeItem(key);
   } catch { /* The page works the same without it. */ }
 }
 
@@ -65,10 +66,17 @@ el('theme-button').addEventListener('click', () => {
   const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   // Going back to the system's theme also goes back to following it.
   followsSystem = theme === systemTheme();
-  storeTheme(followsSystem ? null : theme);
+  store('theme', followsSystem ? null : theme);
   applyTheme(theme);
 });
 systemDark.addEventListener('change', () => { if (followsSystem) applyTheme(systemTheme()); });
+
+el('style-select').value = document.documentElement.dataset.style;
+el('style-select').addEventListener('change', (event) => {
+  document.documentElement.dataset.style = event.target.value;
+  store('style', event.target.value);
+  applyTheme(document.documentElement.dataset.theme);
+});
 
 const leftInput = el('left-text');
 const rightInput = el('right-text');
