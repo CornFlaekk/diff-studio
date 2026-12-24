@@ -46,8 +46,14 @@ Para actualizar el sitio, compila de nuevo y confirma en Git los cambios de cód
 - No hay almacenamiento local/sesión, telemetría, analítica ni sincronización.
 - La aplicación estática no realiza solicitudes de red desde el navegador; sus recursos y dependencias están empaquetados localmente.
 
-## Navegación
+## Navegación y elección
 
-- Usa «Anterior» y «Siguiente» para saltar entre los cambios; la posición actual y el número de cambios pendientes aparecen junto a la comparación.
-- En la vista lado a lado, las marcas del minimapa muestran dónde están los cambios dentro del archivo y permiten saltar directamente a uno.
-- Copiar texto y Descargar .txt se habilitan cuando todas las decisiones están resueltas.
+- La barra de navegación queda siempre visible. «Anterior», «Siguiente» y «Pendiente» saltan entre los cambios.
+- Atajos: `J` / `K` cambio siguiente / anterior, `N` siguiente pendiente, `←` / `→` conservar la versión original / nueva, `U` deshacer.
+- Al elegir una versión se avanza al siguiente cambio pendiente; se puede desactivar con «Avanzar al elegir».
+- Dentro de una línea modificada se resaltan las palabras que cambian. Un clic en un fragmento conserva solo esa parte y permite mezclar las dos versiones; si el cambio estaba sin resolver, el resto se toma de la otra versión.
+- «Todo original» y «Todo nuevo» resuelven de una vez los cambios pendientes, sin tocar los ya elegidos.
+- Las líneas sin cambios se pliegan, salvo unas pocas de contexto. «Ver todo el texto» las muestra todas.
+- El mapa lateral muestra dónde están los cambios y permite saltar a cualquier punto.
+- Se puede abrir o arrastrar cualquier archivo de texto UTF-8, sea cual sea su extensión. La descarga conserva la extensión del archivo comparado, o `.txt` si el texto se pegó.
+- Copiar y descargar se habilitan cuando todas las decisiones están resueltas.
