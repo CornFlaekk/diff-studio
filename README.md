@@ -51,13 +51,13 @@ La página muestra junto al nombre la versión de `package.json`, y cada versió
 - “Texto” significa UTF-8; archivos binarios y codificaciones distintas de UTF-8 se rechazan en vez de interpretarse.
 - Cada bloque contiguo de líneas diferentes es una decisión independiente. Las líneas idénticas que separan bloques se conservan automáticamente.
 - Un cambio que no se ha resuelto se omite de la vista previa combinada; la descarga final permanece deshabilitada hasta resolver todos los cambios.
-- Lo único que se guarda en el navegador son el estilo de la página y el modo claro u oscuro que elijas. No hay telemetría, analítica ni sincronización.
+- Lo único que se guarda en el navegador son el estilo, los colores y el modo claro u oscuro que elijas. No hay telemetría, analítica ni sincronización.
 - La aplicación estática no realiza solicitudes de red desde el navegador; sus recursos y dependencias están empaquetados localmente.
 
 ## Navegación y elección
 
 - Cada versión tiene su color, el mismo en los textos, en los botones y en el mapa.
-- La página sigue el modo claro u oscuro del sistema; el botón de la cabecera lo cambia. Al lado se elige entre dos estilos: «Dos mitades» y «Rotulador».
+- La página sigue el modo claro u oscuro del sistema; el botón de la cabecera lo cambia. En «Apariencia» se elige el estilo («Dos mitades» o «Rotulador») y los colores («Coral y menta», «Ciruela y turquesa» o «Gris y violeta»).
 - La barra de navegación queda siempre visible. «Anterior», «Siguiente» y «Pendiente» saltan entre los cambios.
 - Atajos: `J` / `K` cambio siguiente / anterior, `N` siguiente pendiente, `←` / `→` conservar la versión original / nueva, `U` deshacer.
 - Al elegir una versión se avanza al siguiente cambio pendiente; se puede desactivar con «Avanzar al elegir».

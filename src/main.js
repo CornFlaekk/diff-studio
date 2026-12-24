@@ -18,11 +18,14 @@ const inputCard = (side, title, placeholder) => `
         <textarea id="${side}-text" spellcheck="false" placeholder="${placeholder}"></textarea>
       </article>`;
 
+const swatch = (palette) => `<span class="swatch" data-palette="${palette}" aria-hidden="true"></span>`;
+const appearanceOptions = (key, title, options) => `<fieldset><legend>${title}</legend>${Object.entries(options).map(([value, label]) => `<label><input type="radio" name="${key}" value="${value}" ${document.documentElement.dataset[key] === value ? 'checked' : ''} />${label}${key === 'palette' ? swatch(value) : ''}</label>`).join('')}</fieldset>`;
+
 document.querySelector('#app').innerHTML = `
   <header class="topbar">
     <a class="brand" href="#"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect class="brand-left" x="1" y="1" width="9" height="16" rx="2"/><rect class="brand-right" x="12" y="5" width="9" height="16" rx="2"/></svg>Diff Studio</a>
     <a class="version" href="${REPOSITORY}/releases/tag/v${__APP_VERSION__}" target="_blank" rel="noreferrer" title="Novedades de esta versión">v${__APP_VERSION__}</a>
-    <select class="style-select" id="style-select" aria-label="Estilo de la página"><option value="halves">Dos mitades</option><option value="marker">Rotulador</option></select>
+    <details class="appearance" id="appearance"><summary>Apariencia</summary><div class="appearance-panel">${appearanceOptions('style', 'Estilo', { halves: 'Dos mitades', marker: 'Rotulador' })}${appearanceOptions('palette', 'Colores', { coral: 'Coral y menta', plum: 'Ciruela y turquesa', violet: 'Gris y violeta' })}</div></details>
     <button class="theme-button" id="theme-button"></button>
   </header>
   <main>
@@ -71,11 +74,19 @@ el('theme-button').addEventListener('click', () => {
 });
 systemDark.addEventListener('change', () => { if (followsSystem) applyTheme(systemTheme()); });
 
-el('style-select').value = document.documentElement.dataset.style;
-el('style-select').addEventListener('change', (event) => {
-  document.documentElement.dataset.style = event.target.value;
-  store('style', event.target.value);
+const appearance = el('appearance');
+appearance.addEventListener('change', ({ target }) => {
+  document.documentElement.dataset[target.name] = target.value;
+  store(target.name, target.value);
   applyTheme(document.documentElement.dataset.theme);
+});
+document.addEventListener('pointerdown', (event) => { if (!appearance.contains(event.target)) appearance.open = false; });
+appearance.addEventListener('keydown', (event) => {
+  // The arrows move between the options here; they must not reach the review shortcuts.
+  event.stopPropagation();
+  if (event.key !== 'Escape') return;
+  appearance.open = false;
+  appearance.querySelector('summary').focus();
 });
 
 const leftInput = el('left-text');
