@@ -7,45 +7,78 @@ const encoder = new TextEncoder();
 const state = {
   sections: [], decisions: [], hunks: [], groups: [], history: [], activeHunk: 0,
   mode: 'split', showAll: false, autoAdvance: true, openFolds: new Set(),
-  leftName: 'Versión original', rightName: 'Versión nueva',
+  leftName: '', rightName: '',
   shownNames: { left: '', right: '' }, compared: false,
 };
 
+const REPOSITORY = 'https://github.com/CornFlaekk/diff-studio';
+const inputCard = (side, title, placeholder) => `
+      <article class="input-card ${side}">
+        <div class="card-head"><label for="${side}-text">${title}</label><span class="file-badge" id="${side}-file-label"></span><span class="input-count" id="${side}-count"></span><label class="file-button" for="${side}-file">Abrir archivo<input id="${side}-file" type="file" /></label></div>
+        <textarea id="${side}-text" spellcheck="false" placeholder="${placeholder}"></textarea>
+      </article>`;
+
 document.querySelector('#app').innerHTML = `
   <header class="topbar">
-    <a class="brand" href="#" aria-label="DIFF Studio, inicio"><span class="brand-mark" aria-hidden="true">↔</span><span>DIFF<span class="brand-light"> Studio</span></span></a>
-    <span class="privacy-pill"><span class="privacy-dot"></span>Local</span>
+    <a class="brand" href="#"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect class="brand-left" x="1" y="1" width="9" height="16" rx="2"/><rect class="brand-right" x="12" y="5" width="9" height="16" rx="2"/></svg>Diff Studio</a>
+    <a class="version" href="${REPOSITORY}/releases/tag/v${__APP_VERSION__}" target="_blank" rel="noreferrer" title="Novedades de esta versión">v${__APP_VERSION__}</a>
+    <button class="theme-button" id="theme-button"></button>
   </header>
   <main>
-    <section class="hero"><h1>Comparar archivos</h1></section>
-
-    <section class="input-grid" aria-label="Textos para comparar">
-      <article class="input-card">
-        <div class="card-head"><label for="left-text">ORIGINAL</label><span class="file-badge" id="left-file-label">Pegar texto</span></div>
-        <textarea id="left-text" spellcheck="false" placeholder="Pega aquí el texto original…" aria-label="Texto de la versión original"></textarea>
-        <div class="input-foot"><span id="left-count">0 líneas</span><label class="file-button" for="left-file">Abrir archivo<input id="left-file" type="file" /></label></div>
-      </article>
-      <article class="input-card">
-        <div class="card-head"><label for="right-text">NUEVO</label><span class="file-badge" id="right-file-label">Pegar texto</span></div>
-        <textarea id="right-text" spellcheck="false" placeholder="Pega aquí el texto nuevo…" aria-label="Texto de la versión nueva"></textarea>
-        <div class="input-foot"><span id="right-count">0 líneas</span><label class="file-button" for="right-file">Abrir archivo<input id="right-file" type="file" /></label></div>
-      </article>
+    <h1 class="visually-hidden">Comparar dos textos</h1>
+    <section class="input-grid" aria-label="Textos para comparar">${inputCard('left', 'Original', 'Pega o arrastra aquí el texto original')}${inputCard('right', 'Nueva', 'Pega o arrastra aquí la versión nueva')}
     </section>
-
     <div class="action-row"><p class="local-note">Tus textos no salen de este dispositivo.</p><button class="primary-button" id="compare-button">Comparar</button></div>
     <p id="error-message" class="error-message" role="alert" hidden></p>
     <section id="results" hidden></section>
-    <footer><span>DIFF STUDIO <span class="footer-sep">/</span> UNA HERRAMIENTA LOCAL</span><a href="https://github.com/CornFlaekk/diff-studio" target="_blank" rel="noreferrer">Código en GitHub <span aria-hidden="true">↗</span></a></footer>
+    <footer><a href="${REPOSITORY}" target="_blank" rel="noreferrer">Código en GitHub</a></footer>
   </main>`;
 
 const el = (id) => document.getElementById(id);
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+
+const systemDark = matchMedia('(prefers-color-scheme: dark)');
+const THEME_ICONS = {
+  light: '<circle cx="8" cy="8" r="3"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1.1 1.1M11.9 11.9 13 13M3 13l1.1-1.1M11.9 4.1 13 3"/>',
+  dark: '<path d="M13.5 9.6A6 6 0 0 1 6.4 2.5a6 6 0 1 0 7.1 7.1Z"/>',
+};
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  const other = theme === 'dark' ? 'light' : 'dark';
+  el('theme-button').innerHTML = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${THEME_ICONS[other]}</svg>${other === 'dark' ? 'Modo oscuro' : 'Modo claro'}`;
+}
+
+/** Storage can be blocked by the browser; the theme then lasts until the page is closed. */
+function storeTheme(theme) {
+  try {
+    if (theme) localStorage.setItem('theme', theme);
+    else localStorage.removeItem('theme');
+  } catch { /* The page works the same without it. */ }
+}
+
+let followsSystem = !('themeChosen' in document.documentElement.dataset);
+const systemTheme = () => (systemDark.matches ? 'dark' : 'light');
+applyTheme(document.documentElement.dataset.theme);
+el('theme-button').addEventListener('click', () => {
+  const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  // Going back to the system's theme also goes back to following it.
+  followsSystem = theme === systemTheme();
+  storeTheme(followsSystem ? null : theme);
+  applyTheme(theme);
+});
+systemDark.addEventListener('change', () => { if (followsSystem) applyTheme(systemTheme()); });
+
 const leftInput = el('left-text');
 const rightInput = el('right-text');
 
+const countLabel = (count, one, many) => `${count.toLocaleString('es')} ${count === 1 ? one : many}`;
+
 function updateCounts() {
-  el('left-count').textContent = `${lineCount(leftInput.value).toLocaleString('es')} líneas`;
-  el('right-count').textContent = `${lineCount(rightInput.value).toLocaleString('es')} líneas`;
+  for (const [side, input] of [['left', leftInput], ['right', rightInput]]) {
+    el(`${side}-count`).textContent = input.value ? countLabel(lineCount(input.value), 'línea', 'líneas') : '';
+  }
 }
 leftInput.addEventListener('input', updateCounts);
 rightInput.addEventListener('input', updateCounts);
@@ -114,10 +147,10 @@ const SIDE_NAME = { left: 'original', right: 'nueva' };
 function hunkMarkerContent(hunkId) {
   const choice = state.decisions[state.hunks[hunkId]];
   const number = hunkId + 1;
-  const status = !choice ? 'Elige una versión' : Array.isArray(choice) ? 'Mezcla de las dos' : choice === 'left' ? 'Original elegido' : 'Nueva elegida';
+  const status = !choice ? 'Sin decidir' : Array.isArray(choice) ? 'Mezcla de las dos' : choice === 'left' ? 'Original elegida' : 'Nueva elegida';
   const button = (side, label) => `<button class="choice-button ${choice === side ? 'selected' : ''}" data-choice="${side}" aria-pressed="${choice === side}" aria-label="En el cambio ${number}: conservar la versión ${SIDE_NAME[side]}">${label}</button>`;
-  return `<div class="diff-hunk-title"><strong>Cambio ${String(number).padStart(2, '0')}</strong><span class="hunk-state ${choice ? 'resolved' : ''}">${choice ? '✓ ' : '○ '}${status}</span></div>
-    <div class="diff-hunk-options">${button('left', '← Original')}${button('right', 'Nueva →')}${choice ? `<button class="clear-choice" data-choice="clear" aria-label="Quitar la elección del cambio ${number}">Quitar</button>` : ''}</div>`;
+  return `<div class="diff-hunk-title"><strong>Cambio ${number}</strong><span class="hunk-state">${status}</span></div>
+    <div class="diff-hunk-options">${button('left', '← Original')}${button('right', 'Nueva →')}</div>${choice ? `<button class="clear-choice" data-choice="clear" aria-label="Quitar la elección del cambio ${number}">Quitar</button>` : ''}`;
 }
 
 /** One side of a modified line, with every changed part as a clickable fragment. */
@@ -158,7 +191,7 @@ function renderGroups() {
       return `<div class="diff-hunk" data-hunk-id="${group.hunkId}">${renderRows(group.rows)}<div class="diff-hunk-marker">${hunkMarkerContent(group.hunkId)}</div></div>`;
     }
     if (group.type === 'fold' && !state.showAll && !state.openFolds.has(index)) {
-      return `<button class="diff-fold" data-fold="${index}">Mostrar ${group.rows.length.toLocaleString('es')} líneas sin cambios</button>`;
+      return `<button class="diff-fold" data-fold="${index}">Mostrar ${countLabel(group.rows.length, 'línea', 'líneas')} sin cambios</button>`;
     }
     return renderRows(group.rows);
   }).join('');
@@ -166,7 +199,8 @@ function renderGroups() {
 
 function renderDiff() {
   const names = state.shownNames;
-  const head = state.mode === 'split' ? `<div class="diff-file-head"><div>${escapeHtml(names.left)} <span>ORIGINAL</span></div><div>${escapeHtml(names.right)} <span>NUEVA</span></div></div>` : '';
+  const nameCell = (side, title) => `<div class="${side}"><strong>${title}</strong>${escapeHtml(names[side])}</div>`;
+  const head = state.mode === 'split' ? `<div class="diff-file-head">${nameCell('left', 'Original')}${nameCell('right', 'Nueva')}</div>` : '';
   const markers = state.hunks.map((_, hunkId) => `<button class="diff-overview-marker" data-nav-hunk="${hunkId}" tabindex="-1" aria-label="Ir al cambio ${hunkId + 1}" title="Cambio ${hunkId + 1}"></button>`).join('');
   return `<div class="file-diff">${head}<div class="diff-viewport"><div class="diff-file-body ${state.mode}" tabindex="0" aria-label="Diferencias entre los textos"><div class="diff-content">${renderGroups()}</div></div><div class="diff-overview" aria-label="Ubicación de los cambios en el fichero"><div class="diff-overview-window"></div>${markers}</div></div></div>`;
 }
@@ -181,15 +215,15 @@ function renderResult() {
   const changes = state.hunks.length;
   const modeButton = (mode, label) => `<button data-mode="${mode}" class="${state.mode === mode ? 'active' : ''}" aria-pressed="${state.mode === mode}">${label}</button>`;
   target.innerHTML = `
-    <div class="results-heading"><h2>Resultado</h2><div class="summary-badge" id="summary-badge"><span class="summary-dot"></span><span id="summary-text"></span></div></div>
+    <div class="results-heading"><h2>Diferencias</h2><span class="summary-badge" id="summary-text"></span></div>
     ${changes ? `<div class="toolbar">
       <div class="toolbar-group"><div class="mode-switch" role="group" aria-label="Modo de visualización">${modeButton('split', 'Lado a lado')}${modeButton('unified', 'Unificado')}</div><label class="toolbar-check"><input type="checkbox" id="show-all" ${state.showAll ? 'checked' : ''} />Ver todo el texto</label></div>
       <div class="change-navigation"><button id="previous-change" title="Cambio anterior (K)">↑ Anterior</button><span id="change-position" aria-live="polite"></span><button id="next-change" title="Cambio siguiente (J)">Siguiente ↓</button><button id="next-pending" title="Siguiente cambio sin resolver (N)">Pendiente ↓</button></div>
-      <div class="toolbar-group"><span class="toolbar-hint">Lo pendiente:</span><button class="choice-button" data-rest="left" title="Conservar la versión original en todos los cambios pendientes">Todo original</button><button class="choice-button" data-rest="right" title="Conservar la versión nueva en todos los cambios pendientes">Todo nuevo</button><button class="choice-button" id="undo-button" title="Deshacer la última elección (U)">↶ Deshacer</button></div>
+      <div class="toolbar-group"><span class="toolbar-hint">Lo pendiente</span><button class="choice-button" data-rest="left" title="Conservar la versión original en todos los cambios pendientes">Todo original</button><button class="choice-button" data-rest="right" title="Conservar la versión nueva en todos los cambios pendientes">Todo nuevo</button><button class="choice-button" id="undo-button" title="Deshacer la última elección (U)">Deshacer</button></div>
     </div>
     ${renderDiff()}
-    <div class="diff-help"><span><kbd>J</kbd> <kbd>K</kbd> siguiente / anterior</span><span><kbd>N</kbd> siguiente pendiente</span><span><kbd>←</kbd> <kbd>→</kbd> original / nueva</span><span><kbd>U</kbd> deshacer</span><span>Haz clic en un fragmento resaltado para conservar solo esa parte</span><label class="toolbar-check"><input type="checkbox" id="auto-advance" ${state.autoAdvance ? 'checked' : ''} />Avanzar al elegir</label></div>` : '<div class="identical-card"><span>✓</span><div><strong>No hay diferencias</strong><p>Las dos versiones contienen exactamente el mismo texto.</p></div></div>'}
-    <section class="merge-card"><div class="merge-heading"><div><span class="eyebrow-line"></span><span class="mini-label">RESULTADO COMBINADO</span><h3>Tu versión final</h3></div><div class="merge-actions"><button class="copy-button" id="copy-button">▣ <span>Copiar texto</span></button><button class="download-button" id="download-button">↓ <span>Descargar ${mergedFileName(state.shownNames.left, state.shownNames.right).match(/\.[^.]+$/)[0]}</span></button></div></div><div class="unresolved-note" id="unresolved-note"></div><pre class="merged-preview" tabindex="0" aria-label="Vista previa del texto combinado"></pre><div class="merge-foot"><span id="merged-count"></span><span id="copy-status" aria-live="polite">Solo en este dispositivo</span></div></section>`;
+    <div class="diff-help"><span><kbd>J</kbd> <kbd>K</kbd> siguiente / anterior</span><span><kbd>N</kbd> siguiente pendiente</span><span><kbd>←</kbd> <kbd>→</kbd> original / nueva</span><span><kbd>U</kbd> deshacer</span><span>Haz clic en un fragmento resaltado para conservar solo esa parte</span><label class="toolbar-check"><input type="checkbox" id="auto-advance" ${state.autoAdvance ? 'checked' : ''} />Avanzar al elegir</label></div>` : '<div class="identical-card"><strong>No hay diferencias</strong><p>Las dos versiones contienen exactamente el mismo texto.</p></div>'}
+    <section class="merge-card"><div class="merge-heading"><h2>Texto final</h2><div class="merge-actions"><button class="copy-button" id="copy-button">Copiar texto</button><button class="download-button" id="download-button">Descargar ${mergedFileName(state.shownNames.left, state.shownNames.right).match(/\.[^.]+$/)[0]}</button></div></div><div class="unresolved-note" id="unresolved-note"></div><pre class="merged-preview" tabindex="0" aria-label="Vista previa del texto combinado"></pre><div class="merge-foot"><span id="merged-count"></span><span id="copy-status" aria-live="polite"></span></div></section>`;
 
   el('download-button').addEventListener('click', downloadMerge);
   el('copy-button').addEventListener('click', copyMerge);
@@ -325,7 +359,8 @@ function refreshHunk(hunkId) {
   const focused = marker.contains(document.activeElement) ? document.activeElement.dataset.choice : null;
   marker.innerHTML = hunkMarkerContent(hunkId);
   if (focused) (marker.querySelector(`[data-choice="${focused}"]`) ?? marker.querySelector('[data-choice]')).focus({ preventScroll: true });
-  node.classList.toggle('chosen', Boolean(decision));
+  const outcome = Array.isArray(decision) ? 'mix' : decision ?? '';
+  node.dataset.decision = outcome;
   node.querySelectorAll('.frag').forEach((fragment) => {
     const side = Array.isArray(decision) ? decision[fragment.dataset.part] : decision;
     fragment.classList.toggle('kept', side === fragment.dataset.side);
@@ -333,17 +368,16 @@ function refreshHunk(hunkId) {
     if (side) fragment.setAttribute('aria-pressed', String(side === fragment.dataset.side));
     else fragment.removeAttribute('aria-pressed');
   });
-  el('results').querySelector(`[data-nav-hunk="${hunkId}"]`).classList.toggle('resolved', Boolean(decision));
+  el('results').querySelector(`[data-nav-hunk="${hunkId}"]`).dataset.decision = outcome;
 }
 
 function refreshSummary() {
   const changes = state.hunks.length;
   const unresolved = unresolvedCount(state.sections, state.decisions);
-  el('summary-badge').className = `summary-badge ${unresolved ? 'pending' : 'complete'}`;
-  el('summary-text').textContent = !changes ? 'Los textos son idénticos' : unresolved ? `${unresolved} pendientes de ${changes} cambios` : `${changes} cambios resueltos`;
+  el('summary-text').textContent = !changes ? '' : unresolved ? `${changes - unresolved} de ${countLabel(changes, 'cambio resuelto', 'cambios resueltos')}` : 'Todo resuelto';
   const note = el('unresolved-note');
   note.hidden = !unresolved;
-  note.textContent = `${unresolved} ${unresolved === 1 ? 'cambio espera' : 'cambios esperan'} tu decisión. El resultado se actualizará aquí.`;
+  note.textContent = `${unresolved} ${unresolved === 1 ? 'cambio está' : 'cambios están'} sin decidir y ${unresolved === 1 ? 'no aparece' : 'no aparecen'} aquí todavía.`;
   for (const [id, action] of [['copy-button', 'copiar'], ['download-button', 'descargar']]) {
     el(id).disabled = unresolved > 0;
     el(id).title = unresolved ? `Resuelve todos los cambios antes de ${action}` : '';
@@ -368,7 +402,7 @@ function refreshPreview() {
   const scrollTop = preview.scrollTop;
   preview.innerHTML = merged ? safeText(merged) : '<span class="preview-placeholder">La vista previa aparecerá aquí.</span>';
   preview.scrollTop = scrollTop;
-  el('merged-count').textContent = `${lineCount(merged).toLocaleString('es')} líneas en la combinación`;
+  el('merged-count').textContent = countLabel(lineCount(merged), 'línea', 'líneas');
 }
 
 function setActiveHunk(hunkId) {

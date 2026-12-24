@@ -7,7 +7,7 @@ Aplicación estática en español para comparar dos textos, revisar diferencias 
 - La comparación y las decisiones se procesan en el navegador; el código de la app no envía el contenido a un servidor ni lo guarda en almacenamiento persistente.
 - Los archivos se leen localmente. La aplicación rechaza archivos mayores de 2 MB cada uno, textos pegados que superen 4 MB en conjunto, contenido con bytes NUL y archivos que no sean UTF-8 válido.
 - Las descargas y la copia al portapapeles se realizan localmente. No se necesitan cuentas, API ni servicios externos.
-- No se hacen solicitudes a terceros: también se usan tipografías del sistema, sin Google Fonts.
+- No se hacen solicitudes a terceros: las tipografías van empaquetadas con la aplicación, sin Google Fonts.
 
 ## Desarrollo y pruebas
 
@@ -36,18 +36,28 @@ El sitio estático se sirve desde la carpeta `/docs` de la rama `main`; el build
 2. En el repositorio, abre **Settings → Pages** y selecciona **Deploy from a branch**, rama `main`, carpeta `/docs`.
 3. Confirma que GitHub Pages queda habilitado. La URL es `https://CornFlaekk.github.io/diff-studio/`.
 
-Para actualizar el sitio, compila de nuevo y confirma en Git los cambios de código y de `docs/`. El despliegue no necesita un workflow de Actions.
+Para actualizar el sitio, compila de nuevo y confirma en Git los cambios de código y de `docs/`. El despliegue no necesita un workflow de Actions; el único que hay etiqueta las versiones.
+
+## Versiones
+
+La página muestra junto al nombre la versión de `package.json`, y cada versión publicada tiene su tag en GitHub.
+
+1. Antes de publicar un cambio, sube la versión con `npm version minor --no-git-tag-version` (o `patch` si solo corrige errores).
+2. Ejecuta `npm run build`: `npm test` falla si `docs/` no contiene esa versión.
+3. Al llegar a `main`, el workflow `release.yml` crea el tag `vX.Y.Z` y su release. Si el tag ya existe, no hace nada.
 
 ## Supuestos
 
 - “Texto” significa UTF-8; archivos binarios y codificaciones distintas de UTF-8 se rechazan en vez de interpretarse.
 - Cada bloque contiguo de líneas diferentes es una decisión independiente. Las líneas idénticas que separan bloques se conservan automáticamente.
 - Un cambio que no se ha resuelto se omite de la vista previa combinada; la descarga final permanece deshabilitada hasta resolver todos los cambios.
-- No hay almacenamiento local/sesión, telemetría, analítica ni sincronización.
+- Lo único que se guarda en el navegador es el modo claro u oscuro, si eliges uno distinto al del sistema. No hay telemetría, analítica ni sincronización.
 - La aplicación estática no realiza solicitudes de red desde el navegador; sus recursos y dependencias están empaquetados localmente.
 
 ## Navegación y elección
 
+- El naranja identifica siempre la versión original y el azul, la nueva: en los textos, en los botones y en el mapa.
+- La página sigue el modo claro u oscuro del sistema; el botón de la cabecera lo cambia.
 - La barra de navegación queda siempre visible. «Anterior», «Siguiente» y «Pendiente» saltan entre los cambios.
 - Atajos: `J` / `K` cambio siguiente / anterior, `N` siguiente pendiente, `←` / `→` conservar la versión original / nueva, `U` deshacer.
 - Al elegir una versión se avanza al siguiente cambio pendiente; se puede desactivar con «Avanzar al elegir».
